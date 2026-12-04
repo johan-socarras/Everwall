@@ -14,6 +14,7 @@ mod model;
 mod render;
 mod screens;
 mod system;
+mod update;
 
 use engine::{Cmd, Shared};
 use std::sync::mpsc::Sender;
@@ -35,6 +36,10 @@ impl AppCore {
 }
 
 struct TrayMenu {
+    menu: Menu<Wry>,
+    /// "Update available": in the menu only while there is a version to offer.
+    update: MenuItem<Wry>,
+    update_version: Mutex<Option<String>>,
     open: MenuItem<Wry>,
     next: MenuItem<Wry>,
     pause: CheckMenuItem<Wry>,
@@ -78,12 +83,20 @@ fn main() {
     } else {
         "open".to_string()
     };
+    // Started by an update (update::put_in_place): the copy it replaces is
+    // still ending, and would take this one for a second launch.
+    if let Some(pid) = value_of("--after").flatten().and_then(|p| p.parse::<u32>().ok()) {
+        system::wait_for_exit(pid);
+    }
     if !system::claim_single_instance() {
         if !order.is_empty() {
             system::send_order(&order);
         }
         return;
     }
+    // before anything reads the settings: a newer version may have left
+    // them in a shape this one cannot read
+    update::on_start();
 
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -105,6 +118,16 @@ fn main() {
             commands::pause,
             commands::restore_original,
             commands::about,
+            update::update_status,
+            update::check_for_update,
+            update::later_update,
+            update::skip_update,
+            update::set_update_check,
+            update::install_update,
+            update::rollback_target,
+            update::report_rollback,
+            update::roll_back,
+            update::open_release_page,
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -132,6 +155,7 @@ fn main() {
             }
             let order_handle = handle.clone();
             system::listen_orders(move |order| run_order(&order_handle, &order));
+            update::start(handle.clone());
             match order.as_str() {
                 "open" => open_settings(&handle, None),
                 "" => {}
@@ -165,13 +189,19 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", quit_text, true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&open, &next, &pause, &separator, &quit])?;
-    app.manage(TrayMenu { open, next, pause, quit });
+    let update = MenuItem::with_id(app, "update", update_label(english, ""), true, None::<&str>)?;
+    app.manage(TrayMenu { menu: menu.clone(), update, update_version: Mutex::new(None), open, next, pause, quit });
     let mut tray = TrayIconBuilder::with_id("everwall")
         .tooltip(tooltip(paused, english))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => open_settings(app, None),
+            "update" => {
+                update::asked_from_tray();
+                open_settings(app, None);
+                let _ = app.emit("update", ());
+            }
             "next" => app.state::<AppCore>().send(Cmd::Next(None)),
             "pause" => {
                 // the menu already flipped its own tick; follow it
@@ -215,10 +245,47 @@ pub fn sync_tray(app: &AppHandle) {
         let _ = menu.pause.set_text(pause);
         let _ = menu.quit.set_text(quit);
         let _ = menu.pause.set_checked(paused);
+        if let Some(version) = menu.update_version.lock().unwrap().as_deref() {
+            let _ = menu.update.set_text(update_label(english, version));
+        }
     }
     if let Some(tray) = app.tray_by_id("everwall") {
         let _ = tray.set_tooltip(Some(tooltip(paused, english)));
     }
+}
+
+/// The tray entry of a new version.
+fn update_label(english: bool, version: &str) -> String {
+    if english {
+        format!("Update available: {version}")
+    } else {
+        format!("Actualización disponible: {version}")
+    }
+}
+
+/// Shows "Update available" at the top of the tray menu while there is a
+/// version to offer, and takes it away when there is none.
+pub fn set_update_entry(app: &AppHandle, version: Option<String>) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some(menu) = handle.try_state::<TrayMenu>() else { return };
+        let english = handle.try_state::<AppCore>().map(|c| c.core.lock().unwrap().settings.language == "en").unwrap_or(true);
+        let mut shown = menu.update_version.lock().unwrap();
+        match (&version, shown.is_some()) {
+            (Some(v), false) => {
+                let _ = menu.update.set_text(update_label(english, v));
+                let _ = menu.menu.insert(&menu.update, 0);
+            }
+            (Some(v), true) => {
+                let _ = menu.update.set_text(update_label(english, v));
+            }
+            (None, true) => {
+                let _ = menu.menu.remove(&menu.update);
+            }
+            (None, false) => {}
+        }
+        *shown = version;
+    });
 }
 
 pub fn open_settings(app: &AppHandle, focus: Option<String>) {

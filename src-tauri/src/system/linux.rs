@@ -103,6 +103,21 @@ pub fn claim_single_instance() -> bool {
     true
 }
 
+/// Waits, for half a minute at most, until the process `pid` has ended: the
+/// copy an update replaced, which still holds the single instance. One that
+/// ended but was not yet collected by its parent (a zombie) has ended.
+pub fn wait_for_exit(pid: u32) {
+    let stat = format!("/proc/{pid}/stat");
+    for _ in 0..300 {
+        match std::fs::read_to_string(&stat) {
+            Ok(text) if !text.rsplit(')').next().unwrap_or("").trim_start().starts_with('Z') => {
+                std::thread::sleep(std::time::Duration::from_millis(100))
+            }
+            _ => return,
+        }
+    }
+}
+
 /// From a second launch: hand the order to the running instance.
 pub fn send_order(order: &str) {
     if let Ok(mut stream) = UnixStream::connect(socket_path()) {

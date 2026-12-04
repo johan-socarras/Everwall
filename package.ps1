@@ -3,6 +3,8 @@
 # libraries built into it (THIRD-PARTY-LICENSES.txt), ready to unzip and run.
 #   pwsh -File package.ps1            build and pack
 #   pwsh -File package.ps1 -NoBuild   pack the last build
+# With the release key on this computer it also signs the zip (zip.sig), which
+# the app needs to install it (docs/RELEASING.md).
 # The zip is written next to the build (CARGO_TARGET_DIR or src-tauri\target),
 # never inside the repository.
 param([switch]$NoBuild)
@@ -39,3 +41,13 @@ Remove-Item $stage -Recurse -Force
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
 "$zip"
 "SHA-256 $hash"
+
+# The signing tool is its own crate (update-sign/), so it never ships in the
+# package; the private key never leaves the computer that holds it.
+$key = if ($env:EVERWALL_SIGN_KEY) { $env:EVERWALL_SIGN_KEY } else { Join-Path $env:USERPROFILE 'Everwall-keys\everwall-update.key' }
+if (Test-Path $key) {
+    cargo run --quiet --release --manifest-path (Join-Path $PSScriptRoot 'update-sign\Cargo.toml') -- sign $zip
+    if ($LASTEXITCODE) { throw 'Signing failed.' }
+} else {
+    Write-Warning "No release key at ${key}: the zip is not signed, and the app will not install it."
+}

@@ -147,6 +147,9 @@ own part.
   are Ctrl + Alt + Shift + arrow, on the screen under the mouse. On Ubuntu they
   are Super + Ctrl + Alt + arrow (GNOME already uses the other ones), on the
   main screen: Wayland does not tell apps where the mouse is.
+- Updates from inside the app, only when you choose: the tray menu says when
+  there is a new version, and the package is installed only if its signature
+  checks out. General › Updates can go back to the version before.
 - Interface in English or Spanish.
 
 ![Everwall's settings window, with sample data: three screens, and the triptych on the main one](docs/screenshot.png)
@@ -224,13 +227,28 @@ It builds with `cargo build --release`, installs and starts it as above.
 
 ## Privacy
 
-Everwall's code makes no network connections and sends nothing anywhere (the
-settings window runs in Microsoft's WebView2 on Windows and in WebKitGTK on
-Ubuntu, both kept updated by the system). Settings, state, the image index, a
+Everwall sends nothing about you or your wallpapers anywhere. Its one network
+connection is to GitHub, to look for a new version: a little after it starts
+and then once a day, it asks this repository's releases for the latest one,
+which GitHub sees as a request from your IP address with `everwall/<version>`
+as its user agent. Nothing is downloaded unless you choose "Update now" or "Go
+back", and then only the release's package and its signature, which are
+checked before anything is installed. Turn it off in General › Updates ("Look
+for new versions"); "Check now" still works.
+
+Going back can open a report in your browser: GitHub's form for a new issue,
+filled in with what you wrote, the two versions and the name of your system
+(for example, Windows 11). Everwall holds no GitHub account or token; nothing
+is sent unless you press Submit there yourself.
+
+The settings window runs in Microsoft's WebView2 on Windows and in WebKitGTK on
+Ubuntu, both kept updated by the system. Settings, state, the image index, a
 log and the rendered wallpapers stay on your PC, in `%LOCALAPPDATA%\Everwall`
-or `~/.local/share/Everwall`. On Ubuntu it only talks to your own session over
-D-Bus: GNOME's display configuration, its "keep the screen on" requests and
-the file manager.
+or `~/.local/share/Everwall`; before each change of version Everwall copies its
+settings to the `update` folder there (the last two copies), with the package of
+the version it leaves. On Ubuntu it also talks to your own session over D-Bus:
+GNOME's display configuration, its "keep the screen on" requests and the file
+manager.
 
 ## Checking it without changing the wallpaper
 

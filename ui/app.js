@@ -524,6 +524,7 @@ function renderGeneral() {
           ? tr('GNOME no avisa de la pantalla completa: el cambio espera mientras algo pida no apagar la pantalla. Los navegadores lo piden mientras suena un vídeo, y algunas apps todo el rato; por eso viene apagado.',
             'GNOME does not say what is full screen: the change waits while something asks to keep the screen on. Browsers ask while a video plays, and some apps ask all the time, so it starts off.')
           : tr('El cambio se hace al salir de la pantalla completa.', 'The change happens when full screen ends.'))),
+    updatesCard(),
     h('div', { class: 'card' }, h('h2', {}, tr('Color de acento', 'Accent colour')),
       LINUX()
         ? switchRow(tr('Tomar el color de acento de GNOME del fondo', 'Take the GNOME accent colour from the wallpaper'), g.accent, (on) => { g.accent = on; save(); },
@@ -617,6 +618,234 @@ function renderAbout() {
   box.hidden = !text;
 }
 
+/* ---------- Updates ---------- */
+// The work is in src-tauri/src/update/: this part only asks and shows. The
+// app itself looks for a new version (a little after it starts, then once a
+// day) and puts it in the tray menu; the dialog shows when the window opens,
+// or when that menu entry is clicked (the 'update' event). Nothing is
+// downloaded unless the person presses "Update now".
+
+let upd = null;          // update_status
+let rollback;            // rollback_target: undefined = not asked yet, null = none
+let updLine = null;      // what the last "Check now" found, in the window's language
+// The app's messages are phrases in English ("could not reach GitHub"):
+// shown as a sentence after a lead in the window's language.
+const errText = (e) => {
+  const t = String((e && e.message) || e).replace(/^Error:\s*/, '');
+  return t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.');
+};
+
+const dialogOpen = () => !$('dialog').hidden;
+function closeDialog() {
+  $('dialog').hidden = true;
+  $('dialog').replaceChildren();
+}
+function openDialog(...kids) {
+  $('dialog').replaceChildren(h('div', { class: 'dialog card', role: 'dialog', 'aria-modal': 'true' }, ...kids));
+  $('dialog').hidden = false;
+  const first = $('dialog').querySelector('textarea, .btn.primary');
+  if (first) first.focus();
+}
+
+/** What a release brings, from its notes; always as text, never as HTML. */
+function notesList(notes) {
+  const sections = [
+    [tr('Qué arregla', 'What it fixes'), notes.fixed],
+    [tr('Qué cambia', 'What changes'), notes.changed],
+    [tr('Qué añade', 'What it adds'), notes.added],
+  ].filter(([, items]) => items && items.length);
+  const intro = (notes.other || []).map((line) => h('p', {}, line));
+  if (!sections.length && !intro.length) {
+    return [h('p', { class: 'muted' }, tr('Esta versión vino sin notas. Puede que estén en su página.', 'This version came without notes. They may be on its release page.'))];
+  }
+  return [intro, sections.map(([title, items]) => [h('h3', {}, title), h('ul', {}, items.map((i) => h('li', {}, i)))])];
+}
+
+function showUpdate(offer) {
+  const v = offer.version;
+  const progress = h('p', { class: 'progress small' });
+  const buttons = [];
+  const busy = (on) => { for (const b of buttons) b.disabled = on; };
+  buttons.push(
+    h('button', {
+      class: 'btn primary',
+      onclick: async () => {
+        if (!offer.canInstall) {
+          invoke('open_release_page', { version: v });
+          return;
+        }
+        busy(true);
+        progress.classList.remove('error');
+        progress.textContent = tr(`Descargando la ${v} y comprobando su firma…`, `Downloading ${v} and checking its signature…`);
+        try {
+          // on success Everwall ends here and the new version starts in the tray
+          await invoke('install_update', { version: v });
+        } catch (e) {
+          progress.classList.add('error');
+          progress.textContent = `${tr('No se pudo actualizar:', 'Could not update:')} ${errText(e)}`;
+          busy(false);
+        }
+      },
+    }, offer.canInstall ? tr('Actualizar ahora', 'Update now') : tr('Abrir la página de la versión', 'Open the release page')),
+    h('button', { class: 'btn', onclick: () => { invoke('later_update', { version: v }); closeDialog(); } }, tr('Más tarde', 'Later')),
+    h('button', {
+      class: 'btn ghost',
+      onclick: async () => {
+        await invoke('skip_update', { version: v });
+        closeDialog();
+      },
+    }, tr('Saltar esta versión', 'Skip this version')),
+  );
+  openDialog(
+    h('h2', {}, tr(`Everwall ${v} está disponible`, `Everwall ${v} is available`)),
+    h('p', { class: 'muted' }, offer.canInstall
+      ? tr(`Tienes la ${offer.current}. Al actualizar, Everwall se cierra un momento y vuelve junto al reloj; tus colecciones y ajustes se quedan.`,
+        `You have ${offer.current}. Updating closes Everwall for a moment and brings it back by the clock; your collections and settings stay.`)
+      : tr(`Tienes la ${offer.current}. Esta copia no está donde se instala Everwall, así que no se cambia sola: descarga la nueva desde su página.`,
+        `You have ${offer.current}. This copy is not where Everwall is installed, so it cannot replace itself: download the new one from its page.`)),
+    h('div', { class: 'notes' }, notesList(offer.notes || {})),
+    progress,
+    h('div', { class: 'buttons dialog-buttons' }, buttons),
+  );
+}
+
+function showRollback(t) {
+  const text = h('textarea', { id: 'rb-text', maxlength: '4000', rows: '4' });
+  const report = h('input', { type: 'checkbox' });
+  let touched = false;
+  // writing something ticks the report, unless the person chose otherwise
+  text.addEventListener('input', () => { if (!touched) report.checked = text.value.trim() !== ''; });
+  report.addEventListener('change', () => { touched = true; });
+  const progress = h('p', { class: 'progress small' });
+  let body = t.canInstall
+    ? tr(`Everwall se cierra, pone la ${t.version} y vuelve junto al reloj. Tus colecciones y ajustes se quedan. `,
+      `Everwall closes, puts back ${t.version} and returns by the clock. Your collections and settings stay. `)
+    : tr(`Esta copia no se cambia sola: se abre la página de la ${t.version} para descargarla. `,
+      `This copy cannot replace itself: the page of ${t.version} opens so you can download it. `);
+  body += tr(`No volverá a ofrecerte la ${t.current}; sí la siguiente que salga.`, `It will not offer ${t.current} again; it will offer the next version that comes out.`);
+  if (!t.hasUpdates) {
+    body += tr(` La ${t.version} no busca actualizaciones: para volver más adelante, instala una versión nueva desde GitHub.`,
+      ` Version ${t.version} does not look for updates: to come back later, install a new version from GitHub.`);
+  }
+  const ok = h('button', {
+    class: 'btn primary',
+    onclick: async () => {
+      const what = report.checked ? text.value : null;
+      if (!t.canInstall) {
+        if (what !== null) await invoke('report_rollback', { to: t.version, whatFailed: what });
+        await invoke('open_release_page', { version: t.version });
+        await invoke('skip_update', { version: t.current });
+        closeDialog();
+        return;
+      }
+      ok.disabled = true;
+      cancel.disabled = true;
+      progress.classList.remove('error');
+      progress.textContent = tr(`Preparando la ${t.version} y comprobando su firma…`, `Getting ${t.version} and checking its signature…`);
+      try {
+        // the report opens only once the older package has been checked
+        await invoke('roll_back', { to: t.version, report: what });
+      } catch (e) {
+        progress.classList.add('error');
+        progress.textContent = `${tr('No se pudo volver:', 'Could not go back:')} ${errText(e)}`;
+        ok.disabled = false;
+        cancel.disabled = false;
+      }
+    },
+  }, t.canInstall ? tr(`Volver a la ${t.version}`, `Go back to ${t.version}`) : tr('Abrir la página', 'Open the page'));
+  const cancel = h('button', { class: 'btn', onclick: closeDialog }, tr('Cancelar', 'Cancel'));
+  openDialog(
+    h('h2', {}, tr(`Volver a Everwall ${t.version}`, `Go back to Everwall ${t.version}`)),
+    h('p', { class: 'muted' }, body),
+    h('div', { class: 'field' },
+      h('label', { for: 'rb-text' }, tr(`¿Qué falló en la ${t.current}? (opcional)`, `What went wrong in ${t.current}? (optional)`)),
+      text),
+    h('label', { class: 'check-row' }, report, h('span', {}, tr('Reportarlo en GitHub', 'Report it on GitHub'))),
+    h('p', { class: 'muted small' }, tr(
+      'El reporte se abre en tu navegador, en GitHub, con lo que escribiste, las dos versiones y tu sistema (por ejemplo, Windows 11). No se envía nada hasta que pulses «Submit» allí, y para eso hace falta una cuenta de GitHub.',
+      'The report opens in your browser, on GitHub, with what you wrote, the two versions and your system (for example, Windows 11). Nothing is sent until you press Submit there, which needs a GitHub account.')),
+    progress,
+    h('div', { class: 'buttons dialog-buttons' }, ok, cancel),
+  );
+}
+
+/** Asks the app for a version to offer and shows it. "window": the one
+ * already found, unless it was put off; "manual": looks now. */
+async function lookForUpdate(reason) {
+  const offer = await invoke('check_for_update', { reason });
+  if (offer && (reason === 'manual' || !dialogOpen())) showUpdate(offer);
+  return offer;
+}
+
+/** The status and where "Go back" leads, asked when General first shows. */
+async function loadUpdates() {
+  try {
+    upd = await invoke('update_status');
+  } catch {
+    upd = null;
+  }
+  if (rollback === undefined) {
+    rollback = null;
+    try {
+      rollback = await invoke('rollback_target');
+    } catch {
+      rollback = null;
+    }
+  }
+  if (S) renderGeneral();
+}
+
+async function checkNow(button) {
+  button.disabled = true;
+  updLine = () => tr('Buscando una versión nueva…', 'Looking for a new version…');
+  renderGeneral();
+  try {
+    const offer = await lookForUpdate('manual');
+    updLine = () => (offer
+      ? tr(`La ${offer.version} está disponible.`, `Version ${offer.version} is available.`)
+      : tr('Es la versión más nueva de Everwall.', 'This is the newest version of Everwall.'));
+  } catch (e) {
+    updLine = () => `${tr('No se pudo buscar:', 'Could not look:')} ${errText(e)}`;
+  }
+  renderGeneral();
+}
+
+function updatesCard() {
+  if (!upd) return null;
+  return h('div', { class: 'card' }, h('h2', {}, tr('Actualizaciones', 'Updates')),
+    h('div', { class: 'row' },
+      h('div', {}, h('div', {}, tr(`Versión ${upd.current}`, `Version ${upd.current}`)),
+        updLine ? h('div', { class: 'muted small' }, updLine()) : null),
+      h('button', { class: 'btn', onclick: (e) => checkNow(e.currentTarget) }, tr('Buscar ahora', 'Check now'))),
+    switchRow(tr('Buscar versiones nuevas', 'Look for new versions'), upd.check, async (on) => {
+      await invoke('set_update_check', { on });
+      upd.check = on;
+    }, tr('Una vez al día Everwall pregunta a GitHub por su última versión y, si hay una, lo dice en el menú del icono junto al reloj. No se descarga nada sin que lo pidas.',
+      'Once a day Everwall asks GitHub for its latest version and, if there is one, says so in the menu of the icon by the clock. Nothing is downloaded unless you ask.')),
+    rollback ? h('div', { class: 'row' },
+      h('div', {}, h('div', {}, tr(`Volver a la versión ${rollback.version}`, `Go back to version ${rollback.version}`)),
+        h('div', { class: 'muted small' }, tr('Si esta versión te da problemas.', 'If this version gives you trouble.'))),
+      h('button', { class: 'btn', onclick: () => showRollback(rollback) }, tr('Volver', 'Go back'))) : null);
+}
+
+/** Once, when the window opens: a word about settings put back, and the version waiting, if any. */
+async function startUpdates() {
+  await loadUpdates();
+  if (upd && upd.data) {
+    openDialog(
+      h('h2', {}, upd.data === 'restored' ? tr('Ajustes repuestos', 'Settings put back') : tr('Ajustes de una versión más nueva', 'Settings from a newer version')),
+      h('p', { class: 'muted' }, upd.data === 'restored'
+        ? tr('Una versión más nueva de Everwall cambió tus ajustes de una forma que esta no sabe leer, así que se repusieron como estaban antes de instalarla. Lo que cambiaste desde entonces no está.',
+          'A newer version of Everwall changed your settings in a way this one cannot read, so they were put back as they were before it was installed. What you changed since then is not in them.')
+        : tr('Tus ajustes los guardó una versión más nueva de Everwall y no había copia de antes para reponer. Puede que alguno no funcione en esta versión.',
+          'Your settings were saved by a newer version of Everwall and there was no copy from before it to put back. Some of them may not work in this version.')),
+      h('div', { class: 'buttons dialog-buttons' }, h('button', { class: 'btn primary', onclick: closeDialog }, 'OK')),
+    );
+    return;
+  }
+  lookForUpdate('window').catch(() => {});
+}
+
 /* ---------- Start ---------- */
 
 function show(next) {
@@ -624,6 +853,7 @@ function show(next) {
   for (const b of document.querySelectorAll('.nav-item')) b.classList.toggle('active', b.dataset.view === next);
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== `v-${next}`;
   if (next === 'about') loadAbout();
+  if (next === 'general' && rollback === undefined) loadUpdates();
   if (!S) return;
   if (next === 'screens') renderMap();
   if (next === 'collections') {
@@ -655,12 +885,17 @@ $('new-collection').addEventListener('click', async () => {
 });
 window.addEventListener('resize', () => { if (S && view === 'screens') renderMap(); });
 listen('changed', refreshSoon);
+listen('update', () => lookForUpdate('window').catch(() => {}));
+// Escape closes a dialog, except while it is changing the version
+$('dialog').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('dialog').querySelector('button:disabled')) closeDialog();
+});
 listen('focus', (e) => {
   if (e.payload) selScreen = e.payload;
   show('screens');
   refresh();
 });
-refresh();
+refresh().then(startUpdates);
 
 /* ---------- Sample data (only outside the app) ---------- */
 
@@ -695,6 +930,15 @@ function demoInvoke(command, args) {
     case 'favorite':
       for (const p of D.screens) for (const f of (p.current ? p.current.sources : [])) if (f.path === args.path) f.favorite = args.on;
       return done();
+    case 'update_status': return done({ current: '1.0.2', canInstall: true, check: D.updateCheck !== false, data: null });
+    case 'set_update_check': D.updateCheck = args.on; return done();
+    case 'check_for_update': return done(args.reason === 'manual' || !D.updateSkipped ? {
+      version: '1.0.3', current: '1.0.2', canInstall: true,
+      notes: { fixed: ['A wallpaper that stayed black after waking the PC'], changed: ['The tray menu is shorter'], added: ['Updates from inside the app'], other: [] },
+    } : null);
+    case 'skip_update': D.updateSkipped = true; return done();
+    case 'rollback_target': return done({ version: '1.0.1', current: '1.0.2', canInstall: true, hasUpdates: false });
+    case 'install_update': case 'roll_back': return Promise.reject('could not reach GitHub (sample: nothing is installed outside the app)');
     case 'about': return done({
       version: '0.0.0',
       license: 'GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n\n(Sample: the app shows the whole of LICENSE here.)',

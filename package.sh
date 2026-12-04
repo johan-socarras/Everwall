@@ -4,6 +4,8 @@
 # the libraries built into it (THIRD-PARTY-LICENSES.txt).
 #   ./package.sh             build and pack
 #   ./package.sh --no-build  pack the last build
+# With the release key on this computer it also signs the package (.sig),
+# which the app needs to install it (docs/RELEASING.md).
 # The package is written next to the build (CARGO_TARGET_DIR or
 # src-tauri/target), never inside the repository.
 set -euo pipefail
@@ -36,3 +38,12 @@ tar --owner=0 --group=0 --numeric-owner -czf "$package" -C "$target" "$name"
 rm -rf "$stage"
 echo "$package"
 echo "SHA-256 $(sha256sum "$package" | cut -d ' ' -f 1)"
+
+# The signing tool is its own crate (update-sign/), so it never ships in the
+# package; the private key never leaves the computer that holds it.
+key="${EVERWALL_SIGN_KEY:-$HOME/Everwall-keys/everwall-update.key}"
+if [[ -f "$key" ]]; then
+    cargo run --quiet --release --manifest-path "$here/update-sign/Cargo.toml" -- sign "$package"
+else
+    echo "No release key at $key: not signed. Sign it where the key is: everwall-sign sign $(basename "$package")" >&2
+fi

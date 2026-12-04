@@ -6,11 +6,13 @@ use super::{from_cargo, LocalTime, HOTKEYS};
 use crate::model;
 use std::time::Duration;
 use windows::core::{w, HSTRING};
-use windows::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HWND};
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HWND};
 use windows::Win32::Globalization::GetUserDefaultUILanguage;
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::SystemInformation::GetLocalTime;
-use windows::Win32::System::Threading::{CreateEventW, CreateMutexW, OpenEventW, SetEvent, WaitForSingleObject, EVENT_MODIFY_STATE, INFINITE};
+use windows::Win32::System::Threading::{
+    CreateEventW, CreateMutexW, OpenEventW, OpenProcess, SetEvent, WaitForSingleObject, EVENT_MODIFY_STATE, INFINITE, PROCESS_SYNCHRONIZE,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, VK_DOWN, VK_LEFT, VK_RIGHT, VK_UP,
 };
@@ -76,6 +78,17 @@ pub fn claim_single_instance() -> bool {
             // The handle stays open on purpose: it is what marks us as running.
             Ok(_) => GetLastError() != ERROR_ALREADY_EXISTS,
             Err(_) => true,
+        }
+    }
+}
+
+/// Waits, for half a minute at most, until the process `pid` has ended: the
+/// copy an update replaced, which still holds the single instance.
+pub fn wait_for_exit(pid: u32) {
+    unsafe {
+        if let Ok(process) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
+            WaitForSingleObject(process, 30_000);
+            let _ = CloseHandle(process);
         }
     }
 }

@@ -8,6 +8,13 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Updates from inside the app. Everwall looks for a new version a little after
+  it starts and once a day, and says so in the tray menu; the window shows what
+  the version brings and asks: update now, later, or skip this version. A
+  package is installed only if its signature checks out against the key built
+  into Everwall. General › Updates can check now, turn the looking off, and go
+  back to the version before, with an optional report on GitHub. The settings
+  are copied before each change of version.
 - An About page in the settings window: the version, the copyright and
   license notice, where to find the source code, and the full texts of the
   GPL and of the third-party licenses. Both texts are built into the program,
