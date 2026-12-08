@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Everwall: un fondo de pantalla distinto en cada monitor (Windows 11 y Ubuntu)</title>
+  <meta name="description" content="App gratuita y libre que pone un fondo de pantalla distinto en cada monitor y acomoda cada imagen a su pantalla, también en vertical. Windows 11 y Ubuntu.">
+  <link rel="canonical" href="https://johan-socarras.github.io/Everwall/es/">
+  <link rel="alternate" hreflang="en" href="https://johan-socarras.github.io/Everwall/">
+  <link rel="alternate" hreflang="es" href="https://johan-socarras.github.io/Everwall/es/">
+  <link rel="alternate" hreflang="x-default" href="https://johan-socarras.github.io/Everwall/">
+  <link rel="icon" type="image/png" href="../icon.png">
+  <link rel="apple-touch-icon" href="../icon.png">
+  <meta name="theme-color" content="#5b4cf0">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Everwall">
+  <meta property="og:title" content="Everwall: un fondo de pantalla distinto en cada monitor">
+  <meta property="og:description" content="App de bandeja gratuita para Windows 11 y Ubuntu (GNOME) que le da a cada pantalla su propio fondo, acomodado a su forma.">
+  <meta property="og:url" content="https://johan-socarras.github.io/Everwall/es/">
+  <meta property="og:image" content="https://johan-socarras.github.io/Everwall/hero.jpg">
+  <meta property="og:image:width" content="1600">
+  <meta property="og:image:height" content="673">
+  <meta property="og:image:alt" content="Tres pantallas, cada una con su propio fondo colocado por Everwall">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="stylesheet" href="../style.css">
+  <script src="../copy.js" defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Everwall",
+    "description": "Un fondo de pantalla distinto en cada pantalla, acomodado a su forma. App de bandeja para Windows 11 y Ubuntu (GNOME).",
+    "url": "https://johan-socarras.github.io/Everwall/es/",
+    "image": "https://johan-socarras.github.io/Everwall/hero.jpg",
+    "screenshot": "https://johan-socarras.github.io/Everwall/screenshot.png",
+    "applicationCategory": "DesktopEnhancementApplication",
+    "operatingSystem": "Windows 11, Ubuntu (GNOME)",
+    "downloadUrl": "https://github.com/johan-socarras/Everwall/releases/latest",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "isAccessibleForFree": true,
+    "inLanguage": ["es", "en"],
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Johan Socarras", "url": "https://github.com/johan-socarras" }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="../icon.png" width="32" height="32" alt=""> Everwall</a>
+      <nav aria-label="Principal">
+        <ul>
+          <li><a href="#how">Cómo funciona</a></li>
+          <li><a href="#features">Funciones</a></li>
+          <li><a href="#download">Descargar</a></li>
+          <li><a href="#faq">Preguntas</a></li>
+          <li><a href="https://github.com/johan-socarras/Everwall">GitHub</a></li>
+          <li><a class="lang" href="../" hreflang="en" lang="en">English</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="wrap">
+        <h1>Un fondo de pantalla distinto en cada monitor</h1>
+        <p class="lead">Everwall es una app de bandeja gratuita para Windows&nbsp;11 y Ubuntu (GNOME). Toma los fondos de tus propias carpetas y acomoda cada uno a su pantalla, horizontal o vertical.</p>
+        <div class="cta">
+          <a class="btn" href="#download">Descargar Everwall</a>
+          <a class="btn ghost" href="https://github.com/johan-socarras/Everwall">Código en GitHub</a>
+        </div>
+        <p class="small">Gratis y de código abierto (GPL-3.0). Sin cuenta y sin enviar nada sobre ti.</p>
+        <figure>
+          <img src="../hero.jpg" width="1600" height="673" fetchpriority="high"
+               alt="Tres pantallas con fondos colocados por Everwall: una imagen vertical llena una pantalla vertical, tres imágenes verticales forman un tríptico en una pantalla ancha, y una imagen cuadrada se ve entera sobre una copia desenfocada de sí misma">
+          <figcaption>Los fondos de ejemplo se generaron con IA para esta página.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <section aria-labelledby="why-title">
+      <div class="wrap">
+        <h2 id="why-title">¿Por qué no basta la presentación de Windows?</h2>
+        <p class="intro">Windows puede pasar fondos en presentación, pero los elige a ciegas: una foto vertical en un monitor horizontal queda recortada o con franjas, y un monitor girado recibe imágenes que nunca se pensaron para él. GNOME ni siquiera puede darle a cada pantalla su propio fondo. Everwall toma los fondos de colecciones de carpetas y mira cada imagen y cada pantalla antes de decidir cómo colocarla.</p>
+      </div>
+    </section>
+
+    <section id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <h2 id="how-title">Cómo coloca cada imagen</h2>
+        <div class="cards">
+          <div class="card">
+            <h3>Pantalla completa</h3>
+            <p>Cuando la imagen ya tiene la forma de la pantalla y recortarla le quita menos del 30&nbsp;%.</p>
+          </div>
+          <div class="card">
+            <h3>Tríptico</h3>
+            <p>Cuando tiene la forma contraria: tres imágenes de la misma carpeta, una al lado de otra (verticales en una pantalla horizontal) o apiladas (horizontales en una pantalla vertical).</p>
+          </div>
+          <div class="card">
+            <h3>Entera, sobre una copia desenfocada</h3>
+            <p>Cuando no encaja de ninguna de las dos formas, la imagen se ve entera sobre una copia desenfocada de sí misma.</p>
+          </div>
+        </div>
+        <p class="intro after">Cada fondo se genera a la resolución exacta de su pantalla, sin que la barra de tareas lo tape. En Ubuntu, donde GNOME usa una sola imagen para todas las pantallas, Everwall las une en una imagen del tamaño de todo el escritorio, y cada pantalla muestra su parte.</p>
+      </div>
+    </section>
+
+    <section id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <h2 id="features-title">Funciones</h2>
+        <ul class="features">
+          <li>Una colección (un grupo de carpetas) por pantalla, o una distinta para la mañana, la tarde y la noche.</li>
+          <li>Elección al azar con peso: los favoritos salen tres veces más, y se saltan las imágenes recientes o las que ya están en otra pantalla.</li>
+          <li>Color de acento tomado del fondo, cambiado como mucho cada pocas horas.</li>
+          <li>Se pausa mientras un juego o un video está en pantalla completa.</li>
+          <li>Vive en la bandeja y arranca con el sistema; la ventana de ajustes solo existe mientras está abierta.</li>
+          <li>Favoritos, imágenes ocultas y un botón que te devuelve tus fondos y tu color de acento anteriores.</li>
+          <li>Atajos de teclado para siguiente, anterior, favorito y ocultar.</li>
+          <li>Se actualiza desde la propia app, solo cuando tú lo eliges y solo si la firma del paquete es válida. También puedes volver a la versión anterior.</li>
+          <li>Interfaz en español o en inglés.</li>
+        </ul>
+        <figure class="shot">
+          <img src="../screenshot.png" width="1280" height="900" loading="lazy"
+               alt="La ventana de ajustes de Everwall con datos de ejemplo: tres pantallas y el tríptico en la principal">
+        </figure>
+      </div>
+    </section>
+
+    <section id="download" aria-labelledby="download-title">
+      <div class="wrap">
+        <h2 id="download-title">Descargar</h2>
+        <p class="intro">Cada comando descarga la <a href="https://github.com/johan-socarras/Everwall/releases/latest">última versión</a>, la comprueba con el SHA-256 que publica GitHub, instala Everwall para el usuario actual y lo abre. Si lo vuelves a ejecutar, actualiza Everwall. Puedes <a href="https://github.com/johan-socarras/Everwall/blob/main/get.ps1">leer get.ps1</a> y <a href="https://github.com/johan-socarras/Everwall/blob/main/get.sh">get.sh</a> antes.</p>
+
+        <div class="os">
+          <h3>Windows 11, en PowerShell</h3>
+          <div class="code">
+            <pre><code id="cmd-win">irm https://raw.githubusercontent.com/johan-socarras/Everwall/main/get.ps1 | iex</code></pre>
+            <span class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-win" aria-label="Copiar el comando de Windows" hidden>
+                <svg class="idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                <svg class="done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </span>
+          </div>
+          <p class="small">El programa no tiene firma de código, así que la primera vez Windows puede mostrar "Windows protegió su PC": elige <strong>Más información → Ejecutar de todas formas</strong>.</p>
+        </div>
+
+        <div class="os">
+          <h3>Ubuntu (GNOME), en una terminal</h3>
+          <div class="code">
+            <pre><code id="cmd-linux">curl -fsSL https://raw.githubusercontent.com/johan-socarras/Everwall/main/get.sh | bash</code></pre>
+            <span class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-linux" aria-label="Copiar el comando de Ubuntu" hidden>
+                <svg class="idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                <svg class="done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </span>
+          </div>
+          <p class="small">Hecho para GNOME en Wayland o X11. El paquete se compila y se prueba en Ubuntu 26.04 (GNOME 50); en un Ubuntu más antiguo, compílalo desde el código. Si falta alguna librería que necesita, el script la instala con apt y te pide la contraseña con sudo.</p>
+        </div>
+
+        <p>¿Prefieres instalarlo a mano o compilarlo tú? El <a href="https://github.com/johan-socarras/Everwall#download">README</a> (en inglés) tiene todos los pasos, y los paquetes están en la <a href="https://github.com/johan-socarras/Everwall/releases/latest">página de versiones</a>.</p>
+      </div>
+    </section>
+
+    <section id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <h2 id="privacy-title">Privacidad</h2>
+        <p class="intro">Everwall no envía nada sobre ti ni sobre tus fondos. Su única conexión es a GitHub, para buscar una versión nueva, y la puedes desactivar. Tus ajustes, el índice de imágenes y los fondos generados se quedan en tu PC.</p>
+      </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <div class="wrap">
+        <h2 id="faq-title">Preguntas</h2>
+        <details>
+          <summary>¿Funciona con un monitor vertical?</summary>
+          <p>Sí. Una imagen vertical llena una pantalla vertical, y las imágenes horizontales se apilan de tres en tres como tríptico. Cada fondo se genera a la resolución exacta de su pantalla.</p>
+        </details>
+        <details>
+          <summary>¿Ubuntu puede mostrar un fondo distinto en cada pantalla?</summary>
+          <p>GNOME usa una sola imagen para todas las pantallas. Everwall crea una imagen del tamaño de todo el escritorio y la pone en modo "spanned" (expandida), así cada pantalla muestra su propio fondo.</p>
+        </details>
+        <details>
+          <summary>¿Es gratis?</summary>
+          <p>Sí. Everwall es software libre bajo la Licencia Pública General de GNU v3.0, y su código está en GitHub.</p>
+        </details>
+        <details>
+          <summary>¿Qué fondos usa?</summary>
+          <p>Los tuyos. La primera vez crea una colección con todo lo que hay en la carpeta Wallpapers dentro de Imágenes (o en Imágenes si no existe) y una por cada subcarpeta. Puedes cambiarlas en la ventana de ajustes.</p>
+        </details>
+        <details>
+          <summary>¿Cómo lo desinstalo?</summary>
+          <p>En Windows, usa "Poner mis fondos de antes", desactiva "Arrancar con Windows", ciérralo desde la bandeja y borra la carpeta de la app y <code>%LOCALAPPDATA%\Everwall</code>. En Ubuntu, ejecuta el script de instalación con <code>--uninstall</code>, que también te devuelve el fondo anterior. El <a href="https://github.com/johan-socarras/Everwall#download">README</a> tiene los detalles.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <ul>
+        <li><a href="https://github.com/johan-socarras/Everwall">GitHub</a></li>
+        <li><a href="https://github.com/johan-socarras/Everwall/releases">Versiones</a></li>
+        <li><a href="https://github.com/johan-socarras/Everwall/blob/main/CHANGELOG.md">Cambios</a></li>
+        <li><a href="https://github.com/johan-socarras/Everwall/issues">Reportar un problema</a></li>
+        <li><a href="../" hreflang="en" lang="en">English</a></li>
+      </ul>
+      <p>Hecho por <a href="https://github.com/johan-socarras">johan-socarras</a> (idea, diseño, pruebas y dirección), con el código escrito por Claude, la IA de Anthropic.</p>
+      <p>Copyright © 2026 Johan Socarras. Everwall es software libre bajo la <a href="https://github.com/johan-socarras/Everwall/blob/main/LICENSE">GNU GPL v3.0</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
