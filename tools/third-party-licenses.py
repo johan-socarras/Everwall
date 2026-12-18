@@ -98,7 +98,7 @@ def kept(name):
 
 
 def cargo(*args):
-    return subprocess.run(['cargo', *args], cwd=TAURI, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(['cargo', *args], cwd=TAURI, check=True, capture_output=True, encoding='utf-8').stdout
 
 
 def crates():
